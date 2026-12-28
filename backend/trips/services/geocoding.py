@@ -10,10 +10,12 @@ def search(query: str) -> list[dict]:
         return cached
     # The coordinates nudge results toward the middle of the United States.
     status, body = get_json(
-        "address search", f"{settings.PHOTON_URL}/api/", {"q": query, "limit": 8, "lang": "en", "lat": 39, "lon": -98}, 10
+        "address search", f"{settings.PHOTON_URL}/api/", {"q": query, "limit": 15, "lang": "en", "lat": 39, "lon": -98}, 10
     )
+    features = body.get("features", []) if status == 200 else []
+    features.sort(key=lambda feature: feature["properties"].get("osm_key") != "place")  # towns before buildings
     places, seen = [], set()
-    for feature in body.get("features", []) if status == 200 else []:
+    for feature in features:
         info = feature["properties"]
         if info.get("type") == "county" or info.get("osm_value") == "county":
             continue

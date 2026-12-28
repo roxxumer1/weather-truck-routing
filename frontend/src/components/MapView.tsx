@@ -76,7 +76,7 @@ export function MapView({ plan, heat, hour, selected, active, onSelect, onActive
     if (!plan) return;
     const bounds = new LngLatBounds();
     for (const route of plan.routes) for (const [lon, lat] of route.track) bounds.extend([lon, lat]);
-    view.fitBounds(bounds, { padding: { top: 60, right: 60, bottom: 130, left: 60 }, duration: 600 });
+    view.fitBounds(bounds, { padding: { top: 60, right: 60, bottom: 185, left: 60 }, duration: 600 });
     field.current = new HeatField(plan.corridor, plan.routes);
     view.addSource("heat", { type: "canvas", canvas: field.current.canvas, coordinates: field.current.corners, animate: false });
     view.addLayer({ id: "heat", type: "raster", source: "heat", paint: { "raster-fade-duration": 0, "raster-resampling": "linear" } }, "route-edge");

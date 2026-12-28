@@ -1,4 +1,5 @@
 """Scoring a route and choosing between routes, in the order the brief gives."""
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .risk import Level
@@ -14,26 +15,23 @@ class Score:
     def blocked(self) -> bool:
         return self.miles_by_level[Level.NO_TRAVEL] > 0
 
-    @property
-    def rank(self) -> tuple:
-        """Lower is better. Miles are compared as whole miles.
 
-        Average risk is compared to one decimal. A detour over safe road lowers the average without avoiding
-        any bad weather, so a tiny difference must not outweigh hours of extra driving.
-        """
-        return (
-            round(self.miles_by_level[Level.SEVERE]),
-            round(self.miles_by_level[Level.HIGH]),
-            round(self.average_risk, 1),
-            round(self.minutes),
-        )
+@dataclass(frozen=True)
+class Rule:
+    best: str
+    worse: str
+    value: Callable[[Score], float]
+    show: Callable[[float], str]
+    slack: float = 0  # routes this close to the best one count as equal
 
 
-CRITERIA = (
-    ("fewest Severe miles", lambda v: f"{v} mi"),
-    ("fewest High miles", lambda v: f"{v} mi"),
-    ("lowest average risk", lambda v: f"{v:.1f}"),
-    ("shortest travel time", lambda v: f"{v // 60} h {v % 60:02d} min"),
+# A detour over safe road lowers the average without avoiding any bad weather. The slack on average risk
+# stops such a detour from beating a route that is hours shorter and just as exposed.
+RULES = (
+    Rule("fewest Severe miles", "more Severe miles", lambda s: round(s.miles_by_level[Level.SEVERE]), lambda v: f"{v} mi"),
+    Rule("fewest High miles", "more High miles", lambda s: round(s.miles_by_level[Level.HIGH]), lambda v: f"{v} mi"),
+    Rule("lowest average risk", "a higher average risk", lambda s: s.average_risk, lambda v: f"{v:.2f}", slack=0.1),
+    Rule("shortest travel time", "a longer travel time", lambda s: round(s.minutes), lambda v: f"{v // 60} h {v % 60:02d} min"),
 )
 
 
@@ -48,33 +46,36 @@ def score(checkpoints: list, total_miles: float, minutes: float) -> Score:
     return Score(miles, average, minutes)
 
 
-def _drawback(fastest: Score, best: Score) -> str:
-    """The first rule on which the fastest route loses to the recommended one."""
-    if fastest.blocked:
-        return "crosses a No Travel stretch"
-    for label, theirs, ours in zip(("Severe miles", "High miles", "average risk"), fastest.rank, best.rank):
-        if theirs != ours:
-            return f"has more {label} ({theirs} against {ours})".replace("more average", "a higher average")
-    return "scores the same on risk"
-
-
 def recommend(scores: list[Score]) -> tuple[int | None, str]:
-    """(index of the best route, why). The index is None when every route has a No Travel stretch."""
-    open_routes = [i for i, s in enumerate(scores) if not s.blocked]
-    if not open_routes:
+    """(index of the best route, why). The index is None when every route has a No Travel stretch.
+
+    Each rule in turn removes the routes that lose on it, until one is left.
+    """
+    remaining = [i for i, s in enumerate(scores) if not s.blocked]
+    if not remaining:
         return None, "Every route crosses a No Travel stretch at this departure time. Delay the trip."
-    best = min(open_routes, key=lambda i: scores[i].rank)
+
+    lost_on = {}  # route -> the rule that removed it, in order of removal
+    for rule in RULES:
+        lowest = min(rule.value(scores[i]) for i in remaining)
+        losers = [i for i in remaining if rule.value(scores[i]) > lowest + rule.slack]
+        losers.sort(key=lambda i: -rule.value(scores[i]))  # so the closest rival is removed last
+        lost_on.update(dict.fromkeys(losers, rule))
+        remaining = [i for i in remaining if i not in losers]
+    best = remaining[0]
+
     fastest = min(range(len(scores)), key=lambda i: scores[i].minutes)
     saved = round(scores[best].minutes - scores[fastest].minutes)
     if saved > 0:
-        return best, f"The fastest route saves {saved} min but {_drawback(scores[fastest], scores[best])}."
-    others = [i for i in open_routes if i != best]
-    if not others:
-        if len(scores) == 1:
-            return best, "It is the only route between these places."
-        return best, "It is the only route without a No Travel stretch."
-    runner_up = min(others, key=lambda i: scores[i].rank)
-    for (name, show), ours, theirs in zip(CRITERIA, scores[best].rank, scores[runner_up].rank):
-        if ours != theirs:
-            return best, f"It has the {name}: {show(ours)}, against {show(theirs)} on the next best route."
-    return best, "It ties with the next best route on risk and time."
+        if scores[fastest].blocked:
+            return best, f"The fastest route saves {saved} min but crosses a No Travel stretch."
+        rule = lost_on[fastest]
+        ours, theirs = (rule.show(rule.value(scores[i])) for i in (best, fastest))
+        return best, f"The fastest route saves {saved} min but has {rule.worse} ({theirs} against {ours})."
+    if len(remaining) > 1:
+        return best, "It ties with another route on risk and time."
+    if not lost_on:
+        return best, "It is the only route without a No Travel stretch." if len(scores) > 1 else "It is the only route."
+    runner_up, rule = list(lost_on.items())[-1]
+    ours, theirs = (rule.show(rule.value(scores[i])) for i in (best, runner_up))
+    return best, f"It has the {rule.best}: {ours}, against {theirs} on the next best route."
