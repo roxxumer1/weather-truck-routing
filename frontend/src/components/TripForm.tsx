@@ -7,7 +7,7 @@ const EXAMPLE = {
   destination: { label: "Denver, Colorado", lat: 39.7392, lon: -104.9903 },
 };
 
-/** A value for a datetime-local input, on the next full hour. */
+/** A value for a datetime-local input. Four hours ahead is still in the future anywhere in the lower 48 states. */
 function hoursFromNow(hours: number): string {
   const time = new Date(Date.now() + hours * 3_600_000);
   time.setMinutes(0, 0, 0);
@@ -30,7 +30,7 @@ interface Props {
 export function TripForm({ busy, onPlan, onError }: Props) {
   const [origin, setOrigin] = useState<{ text: string; place: Place | null }>({ text: "", place: null });
   const [destination, setDestination] = useState<{ text: string; place: Place | null }>({ text: "", place: null });
-  const [departure, setDeparture] = useState(() => hoursFromNow(1));
+  const [departure, setDeparture] = useState(() => hoursFromNow(4));
   const [load, setLoad] = useState("35000");
   const [interval, setInterval] = useState(25);
 
