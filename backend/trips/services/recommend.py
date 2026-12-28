@@ -16,11 +16,15 @@ class Score:
 
     @property
     def rank(self) -> tuple:
-        """Lower is better. Rounding stops a few yards from deciding between two routes."""
+        """Lower is better. Miles are compared as whole miles.
+
+        Average risk is compared to one decimal. A detour over safe road lowers the average without avoiding
+        any bad weather, so a tiny difference must not outweigh hours of extra driving.
+        """
         return (
             round(self.miles_by_level[Level.SEVERE]),
             round(self.miles_by_level[Level.HIGH]),
-            round(self.average_risk, 2),
+            round(self.average_risk, 1),
             round(self.minutes),
         )
 
@@ -28,7 +32,7 @@ class Score:
 CRITERIA = (
     ("fewest Severe miles", lambda v: f"{v} mi"),
     ("fewest High miles", lambda v: f"{v} mi"),
-    ("lowest average risk", lambda v: f"{v:.2f}"),
+    ("lowest average risk", lambda v: f"{v:.1f}"),
     ("shortest travel time", lambda v: f"{v // 60} h {v % 60:02d} min"),
 )
 

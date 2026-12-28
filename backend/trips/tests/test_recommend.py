@@ -15,6 +15,10 @@ class RecommendTests(SimpleTestCase):
         self.assertEqual(recommend([make(risk=0.5, minutes=500), make(risk=0.2, minutes=900)])[0], 1)
         self.assertEqual(recommend([make(minutes=601), make(minutes=600)])[0], 1)
 
+    def test_long_detour_does_not_win_on_a_diluted_average(self):
+        """Seen on a real San Francisco to Portland trip: same High miles, 106 minutes longer."""
+        self.assertEqual(recommend([make(high=50, risk=0.30, minutes=737), make(high=50, risk=0.28, minutes=842)])[0], 0)
+
     def test_no_travel_route_is_never_recommended(self):
         self.assertEqual(recommend([make(blocked=1, minutes=100), make(severe=300)])[0], 1)
         self.assertIsNone(recommend([make(blocked=1), make(blocked=5)])[0])

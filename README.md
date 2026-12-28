@@ -60,6 +60,7 @@ The `Dockerfile` builds both halves into one container, so there is one URL and 
 - **Shared endpoints.** Rain and snow ranges touch (0.10–0.25, 0.25–0.50). A value on the boundary takes the higher level. Exactly 1.00 in/hr of rain or 3.0 in/hr of snow stays Severe, because No Travel is written as "greater than".
 - **Wind** means sustained wind. Gusts are shown but do not set the level.
 - **Combined conditions.** The worst of wind, rain and snow sets the level.
+- **Average risk** is compared to one decimal place. A detour over safe road lowers the average without avoiding any bad weather, so a tiny difference should not cost hours of driving.
 - **Departure** is read in the origin's time zone. Arrival times are shown in each checkpoint's own zone.
 - **The slider** starts at departure, not at the current time.
 
