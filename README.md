@@ -2,6 +2,8 @@
 
 A React and Django app that compares three truck routes and recommends the safest one for the weather, the load weight and the travel time.
 
+Live app: https://weather-truck-routing-production-2f624e89.up.railway.app
+
 Enter an origin, a destination, a departure time and a load weight. The app:
 
 1. finds three clearly different routes,
