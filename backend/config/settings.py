@@ -1,18 +1,15 @@
 """Settings. The app keeps no user data, so there is no database."""
 import os
-import sys
 from pathlib import Path
+
+from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
-if not SECRET_KEY:
-    if DEBUG or "test" in sys.argv:
-        SECRET_KEY = "local-development-only"
-    else:
-        raise RuntimeError("Set DJANGO_SECRET_KEY, or DJANGO_DEBUG=1 for local work.")
+# Nothing is signed with this key (no sessions, cookies or accounts), so a new one per start is safe.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):  # set by Railway
     ALLOWED_HOSTS.append(os.environ["RAILWAY_PUBLIC_DOMAIN"])

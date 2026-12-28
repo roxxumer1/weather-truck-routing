@@ -34,7 +34,7 @@ Run the tests with `python manage.py test` in `backend` and `npm test` in `front
 
 ## Deploy it
 
-The `Dockerfile` builds both halves into one container, so there is one URL and no cross-origin setup. On Railway, connect this repository and set `DJANGO_SECRET_KEY`. Elsewhere, set `DJANGO_ALLOWED_HOSTS` too.
+The `Dockerfile` builds both halves into one container, so there is one URL and no cross-origin setup. On Railway, connect this repository and generate a domain. Elsewhere, set `DJANGO_ALLOWED_HOSTS`.
 
 ## How it works
 
